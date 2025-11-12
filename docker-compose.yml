@@ -1,0 +1,133 @@
+version: "3.9"
+
+services:
+  mysql_database:
+    image: mysql:8.0
+    container_name: mysql-container
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: dockerdb
+      MYSQL_USER: yf
+      MYSQL_PASSWORD: "123456"
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -prootpass --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - mysql-volume:/var/lib/mysql
+    networks:
+      - spring-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Web UI
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+      RABBITMQ_DEFAULT_VHOST: auth
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq_logs:/var/log/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - spring-network
+
+  spring-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: spring-api-image
+    container_name: spring-api-container
+    depends_on:
+      mysql_database:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: sync   # cambia a 'async' para modo no bloqueante
+      # === DB ===
+      DB_HOST: mysql_database
+      DB_PORT: 3306
+      DB_NAME: dockerdb
+      DB_USER: yf
+      DB_PASSWORD: "123456"
+      # === JWT ===
+      JWT_SECRET: "abcdpmdgydgaqqpmcngdfetusjcbgdjtplmzyrsthdpdndbfdhdj"
+      JWT_EXP: 86400
+      # === RABBITMQ ===
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+      SPRING_RABBITMQ_VIRTUAL_HOST: auth
+    ports:
+      - "8080:8080"
+    networks:
+      - spring-network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  loki:
+    image: grafana/loki:2.9.4
+    container_name: loki
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./loki-config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+      - spring-network
+
+  promtail:
+    image: grafana/promtail:2.9.4
+    container_name: promtail
+    command: ["-config.file=/etc/promtail/config.yml"]
+    volumes:
+      - ./promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - loki
+    networks:
+      - spring-network
+
+  grafana:
+    image: grafana/grafana:11.1.3
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3000:3000"
+    depends_on:
+      - loki
+    networks:
+      - spring-network
+
+networks:
+  spring-network:
+
+volumes:
+  mysql-volume:
+  rabbitmq_data:
+  rabbitmq_logs:
+  loki-data:
