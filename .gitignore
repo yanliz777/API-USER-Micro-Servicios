@@ -31,3 +31,51 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### ========================================
+### SEGURIDAD - NO SUBIR CREDENCIALES
+### ========================================
+
+# Archivo con credenciales reales (NO SUBIR)
+.env
+
+# Archivos de configuración local con credenciales
+application-local.properties
+application-dev.properties
+*-local.yml
+*-dev.yml
+
+# Logs que pueden contener información sensible
+*.log
+logs/
+
+# Archivos de base de datos local
+*.db
+*.sqlite
+*.sqlite3
+
+# Archivos temporales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Archivos de Docker con credenciales
+docker-compose.override.yml
+
+# Archivos de backup que pueden contener credenciales
+*.bak
+*.backup
+*.old
+
+# Certificados y llaves privadas
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Variables de entorno de IDEs
+.env.local
+.env.*.local

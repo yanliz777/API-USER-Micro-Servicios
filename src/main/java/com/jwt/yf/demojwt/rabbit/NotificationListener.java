@@ -2,7 +2,6 @@ package com.jwt.yf.demojwt.rabbit;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
-
 import static com.jwt.yf.demojwt.config.RabbitConfig.QUEUE_NOTIF;
 
 @Component

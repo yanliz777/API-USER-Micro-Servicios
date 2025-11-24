@@ -1,0 +1,46 @@
+# ========================================
+# PRUEBA DE ENVÍO DE EMAIL - REGISTRO
+# ========================================
+
+# 1. REGISTRAR UN NUEVO USUARIO
+# Este endpoint NO requiere autenticación
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "username": "test@example.com",
+  "password": "123456",
+  "firstname": "Juan",
+  "lastname": "Pérez",
+  "country": "Colombia"
+}
+
+###
+
+# 2. HACER LOGIN CON EL USUARIO CREADO
+# Esto enviará un email de notificación de login
+POST http://localhost:8080/login
+Content-Type: application/json
+
+{
+  "username": "test@example.com",
+  "password": "123456"
+}
+
+###
+
+# 3. VERIFICAR SALUD DE LA APLICACIÓN
+GET http://localhost:8080/health
+
+###
+
+# ========================================
+# INSTRUCCIONES:
+# ========================================
+# 1. Ejecuta el primer request (POST /api/users)
+# 2. Verifica los logs de Docker: docker logs spring-api-container -f
+# 3. Ve a Mailtrap.io y revisa tu inbox
+# 4. Deberías ver un email de bienvenida
+# 5. Ejecuta el segundo request (POST /login)
+# 6. Deberías ver un email de notificación de login
+# ========================================
